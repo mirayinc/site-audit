@@ -1,0 +1,75 @@
+name: Haftalık Site Denetimi
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # Her pazartesi 09:00 (İstanbul)
+  workflow_dispatch:       # Actions sekmesinden elle çalıştırma
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Geçen haftanın özetini al
+        uses: actions/cache/restore@v4
+        with:
+          path: previous-summary.json
+          key: audit-summary-${{ github.run_id }}
+          restore-keys: audit-summary-
+
+      - name: Siteyi tara (Playwright + axe + bağlantılar)
+        run: npm run collect
+
+      - name: Lighthouse
+        run: npm run lighthouse
+
+      - name: AI değerlendirmesi (Claude)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: npm run review
+
+      - name: Özeti sonraki hafta için sakla
+        if: always()
+        run: cp audit-output/summary.json previous-summary.json || true
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: previous-summary.json
+          key: audit-summary-${{ github.run_id }}
+
+      - name: Ham verileri ve ekran görüntülerini yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-audit-${{ github.run_number }}
+          path: audit-output/
+          retention-days: 30
+
+      - name: Raporu GitHub Issue olarak aç
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create site-audit --color 5319E7 2>/dev/null || true
+          # Önceki açık denetim issue'larını kapat
+          for n in $(gh issue list --label site-audit --state open --json number -q '.[].number'); do
+            gh issue close "$n" --comment "Yeni haftalık rapor açıldı."
+          done
+          echo -e "\n\n[Çalıştırma ve ekran görüntüleri](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> audit-output/report.md
+          gh issue create --title "🔍 Site denetimi — $(date +%d.%m.%Y)" \
+            --label site-audit --body-file audit-output/report.md

@@ -1,0 +1,17 @@
+{
+  "name": "site-audit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collect": "node audit/collect.mjs",
+    "lighthouse": "node audit/lighthouse.mjs",
+    "review": "node audit/ai-review.mjs",
+    "audit": "npm run collect && npm run lighthouse && npm run review"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "chrome-launcher": "^1.1.2",
+    "lighthouse": "^12.2.0",
+    "playwright": "^1.49.0"
+  }
+}
