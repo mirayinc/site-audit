@@ -1,3 +1,4 @@
 node_modules/
 audit-output/
 previous-summary.json
+.DS_Store
