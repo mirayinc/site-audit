@@ -82,7 +82,7 @@ while (queue.length && pages.length < MAX_PAGES) {
       const n = norm(l);
       if (!allLinks.has(n)) allLinks.set(n, new Set());
       allLinks.get(n).add(url);
-      if (new URL(n).origin === origin && !seen.has(n) && !/\.(pdf|jpe?g|png|webp|zip|svg)$/i.test(n)) {
+      if (new URL(n).origin === origin && !seen.has(n) && !/\.(pdf|jpe?g|png|webp|zip|svg|xml|json|txt|gif|ico|mp4)$/i.test(n)) {
         seen.add(n); queue.push(n);
       }
     }
