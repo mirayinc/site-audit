@@ -5,7 +5,12 @@ import { OUT } from './config.mjs';
 
 const KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
-if (!KEY) throw new Error('ANTHROPIC_API_KEY tanımlı değil (GitHub > Settings > Secrets).');
+if (!KEY) {
+  // Anahtar yoksa ücretsiz mod: kurala dayalı rapor + sohbete yapıştırılacak prompt
+  const { basicReport } = await import('./basic-report.mjs');
+  await basicReport();
+  process.exit(0);
+}
 
 const collect = JSON.parse(await fs.readFile(`${OUT}/collect.json`, 'utf8'));
 const lh = JSON.parse(await fs.readFile(`${OUT}/lighthouse.json`, 'utf8').catch(() => '[]'));
